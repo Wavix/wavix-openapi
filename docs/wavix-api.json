@@ -13,7 +13,7 @@
       "url": "https://wavix.com",
       "email": "support@wavix.com"
     },
-    "version": "3.2.0"
+    "version": "3.3.0"
   },
   "servers": [
     {
@@ -13858,11 +13858,11 @@
                   "$ref": "#/components/schemas/ValidationErrorResponse"
                 },
                 "examples": {
-                  "success": {
-                    "summary": "Successful response",
+                  "missing_name": {
+                    "summary": "Missing sub-account name",
                     "value": {
                       "success": false,
-                      "message": "Missing or invalid parameter <param_name>"
+                      "message": "Missing or invalid parameter name"
                     }
                   }
                 }
@@ -15093,7 +15093,7 @@
             }
           },
           "400": {
-            "description": "The body is invalid. The JSON is malformed, a required field is missing or empty, `sender` doesn't belong to `waba_id`, or you have several WhatsApp Business Accounts and specified neither `waba_id` nor `sender`. The `detail` field says which.",
+            "description": "The body is invalid: the JSON is malformed, a required field is missing or empty, a field outside `components` has the wrong type, `sender` doesn't belong to `waba_id`, or you have several WhatsApp Business Accounts and specified neither `waba_id` nor `sender`. The `errors` array lists each invalid field. If the template content is invalid too, its fields are in the same list, and the status is `400`, not `422`. If the JSON is malformed or nested deeper than 32 levels, `errors` is absent.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -15101,14 +15101,21 @@
                 },
                 "examples": {
                   "invalid-request": {
+                    "summary": "The WhatsApp Business Account isn't specified",
                     "value": {
                       "type": "https://docs.wavix.com/errors/invalid-request",
                       "title": "Invalid Request",
                       "status": 400,
-                      "detail": "the account has several WhatsApp Business Accounts; pass waba_id or sender to choose one (list them with GET /v1/whatsapp/senders)",
+                      "detail": "The request body is invalid.",
                       "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
                       "error_class": "permanent",
-                      "error_code": "INVALID_REQUEST"
+                      "error_code": "INVALID_REQUEST",
+                      "errors": [
+                        {
+                          "detail": "the account has several WhatsApp Business Accounts; pass waba_id or sender to choose one (list them with GET /v1/whatsapp/senders)",
+                          "pointer": "#"
+                        }
+                      ]
                     }
                   }
                 }
@@ -15143,7 +15150,7 @@
             }
           },
           "404": {
-            "description": "WhatsApp isn't available for your account or isn't enabled yet. Or `waba_id` isn't linked to your account, or you have no WhatsApp Business Account and omitted `waba_id`. Or `sender` isn't 6–20 digits, isn't a sender of your account, or isn't connected. Or the WhatsApp Business Account has no connected sender.",
+            "description": "WhatsApp isn't available for your account or isn't enabled yet. Or `waba_id` isn't linked to your account, or you have no WhatsApp Business Account and omitted `waba_id`. Or `sender` isn't 6–20 digits, isn't a sender of your account, or isn't connected. Or the WhatsApp Business Account has no connected sender. A validation error takes precedence over this error: if the template content is invalid, the response is `422` (or `400` if other fields are invalid too), not `404`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -15237,8 +15244,32 @@
               }
             }
           },
+          "413": {
+            "description": "The request body is over 64 KiB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppProblem"
+                },
+                "examples": {
+                  "payload-too-large": {
+                    "summary": "The request body exceeds the size limit",
+                    "value": {
+                      "type": "https://docs.wavix.com/errors/payload-too-large",
+                      "title": "Payload Too Large",
+                      "status": 413,
+                      "detail": "The request body is too large.",
+                      "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
+                      "error_class": "permanent",
+                      "error_code": "PAYLOAD_TOO_LARGE"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The template content is invalid. A component or button has an unknown or missing key or an unknown type, `components` is empty, or `name`, `language`, or `category` has an invalid value. The `detail` field names the field that's wrong.",
+            "description": "The template content is invalid, and no other field of the request body is invalid. If `waba_id` isn't linked to your account or `sender` is unknown or malformed, a content error still answers `422`, not `404`. A component or button has an unknown or missing key or an unknown type, `components` is empty, or `name`, `language`, or `category` has an invalid value. The `errors` array lists each invalid field. If WhatsApp rejects the content, `detail` gives the reason and `errors` is absent.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -15246,14 +15277,25 @@
                 },
                 "examples": {
                   "template-invalid": {
+                    "summary": "The name and a component are invalid",
                     "value": {
                       "type": "https://docs.wavix.com/errors/template-invalid",
                       "title": "Template Invalid",
                       "status": 422,
-                      "detail": "components[0]: unknown key \"foo\"",
+                      "detail": "The template is invalid.",
                       "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
                       "error_class": "invalid_template",
-                      "error_code": "TEMPLATE_INVALID"
+                      "error_code": "TEMPLATE_INVALID",
+                      "errors": [
+                        {
+                          "detail": "must be lowercase letters, digits, and underscores, up to 512 characters",
+                          "pointer": "#/name"
+                        },
+                        {
+                          "detail": "is an unknown field",
+                          "pointer": "#/components/0/foo"
+                        }
+                      ]
                     }
                   }
                 }
@@ -15558,7 +15600,7 @@
             }
           },
           "400": {
-            "description": "The body is invalid. A required field is missing or unknown, `from` or `to` isn't a valid phone number, `idempotency_key` is longer than 128 characters or begins with `campaign:`, a `header` or `buttons` entry has a missing or unsupported field, both or neither of `template` and `content` are sent, or a `content` field is over its limit.",
+            "description": "The body is invalid: the JSON is malformed, a required field is missing, a field is unknown or has the wrong type, `from` or `to` isn't a valid phone number, `idempotency_key` is longer than 128 characters or begins with `campaign:`, a `header` or `buttons` entry has a missing or unsupported field, a `content` field is over its limit, or both or neither of `template` and `content` are sent. The `errors` array lists each invalid field. If the JSON is malformed or nested deeper than 32 levels, `errors` is absent.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -15566,11 +15608,56 @@
                 },
                 "examples": {
                   "invalid-request": {
+                    "summary": "Required fields are missing",
                     "value": {
                       "type": "https://docs.wavix.com/errors/invalid-request",
                       "title": "Invalid Request",
                       "status": 400,
-                      "detail": "phone numbers must be 6-20 digits, with or without a leading +",
+                      "detail": "The request body is invalid.",
+                      "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
+                      "error_class": "permanent",
+                      "error_code": "INVALID_REQUEST",
+                      "errors": [
+                        {
+                          "detail": "exactly one of template or content is required",
+                          "pointer": "#"
+                        },
+                        {
+                          "detail": "is required",
+                          "pointer": "#/from"
+                        },
+                        {
+                          "detail": "is required",
+                          "pointer": "#/to"
+                        }
+                      ]
+                    }
+                  },
+                  "invalid-phone": {
+                    "summary": "A phone number is invalid",
+                    "value": {
+                      "type": "https://docs.wavix.com/errors/invalid-request",
+                      "title": "Invalid Request",
+                      "status": 400,
+                      "detail": "The request body is invalid.",
+                      "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
+                      "error_class": "permanent",
+                      "error_code": "INVALID_REQUEST",
+                      "errors": [
+                        {
+                          "detail": "must be 6-20 digits, with or without a leading +",
+                          "pointer": "#/to"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed-json": {
+                    "summary": "The request body isn't valid JSON",
+                    "value": {
+                      "type": "https://docs.wavix.com/errors/invalid-request",
+                      "title": "Invalid Request",
+                      "status": 400,
+                      "detail": "The request body isn't valid JSON.",
                       "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
                       "error_class": "permanent",
                       "error_code": "INVALID_REQUEST"
@@ -15652,6 +15739,30 @@
                       "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
                       "error_class": "permanent",
                       "error_code": "SENDER_NOT_FOUND"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body is over 64 KiB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppProblem"
+                },
+                "examples": {
+                  "payload-too-large": {
+                    "summary": "The request body exceeds the size limit",
+                    "value": {
+                      "type": "https://docs.wavix.com/errors/payload-too-large",
+                      "title": "Payload Too Large",
+                      "status": 413,
+                      "detail": "The request body is too large.",
+                      "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
+                      "error_class": "permanent",
+                      "error_code": "PAYLOAD_TOO_LARGE"
                     }
                   }
                 }
@@ -16189,7 +16300,7 @@
             }
           },
           "400": {
-            "description": "The body is invalid. The JSON is malformed or empty, a field is unknown or `null`, `url` or `group` is missing, or `group` has an unsupported value. The `detail` field says which.",
+            "description": "The body is invalid: the body is empty or isn't valid JSON, a field is unknown, `null`, or has the wrong type, `url` or `group` is missing, or `group` has an unsupported value. The `errors` array lists each invalid field. If `url` is invalid too, its item is in the same list, and the status is `400`, not `422`. If the body is empty, isn't valid JSON, or has data after the JSON object, `errors` is absent.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -16202,10 +16313,16 @@
                       "type": "https://docs.wavix.com/errors/invalid-request",
                       "title": "Invalid Request",
                       "status": 400,
-                      "detail": "The request body has an unknown field: \"events\".",
+                      "detail": "The request body is invalid.",
                       "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
                       "error_class": "permanent",
-                      "error_code": "INVALID_REQUEST"
+                      "error_code": "INVALID_REQUEST",
+                      "errors": [
+                        {
+                          "detail": "is an unknown field",
+                          "pointer": "#/events"
+                        }
+                      ]
                     }
                   }
                 }
@@ -16303,7 +16420,7 @@
             }
           },
           "422": {
-            "description": "`url` isn't an `https` URL without credentials, is longer than 2,048 bytes, or has a host with no address, or resolves to an address that isn't public or that Wavix doesn't allow. The `detail` field says which.",
+            "description": "`url` isn't an `https` URL without credentials, is longer than 2,048 bytes, or has a host with no address, or resolves to an address that isn't public or that Wavix doesn't allow. No other field is invalid. The `errors` array has one item: its `pointer` is `#/url`, and its `detail` gives the reason.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -16316,10 +16433,16 @@
                       "type": "https://docs.wavix.com/errors/invalid-webhook-url",
                       "title": "Invalid Webhook URL",
                       "status": 422,
-                      "detail": "The URL host resolves to an address that is not public or that Wavix does not allow.",
+                      "detail": "The webhook URL is invalid.",
                       "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
                       "error_class": "permanent",
-                      "error_code": "INVALID_WEBHOOK_URL"
+                      "error_code": "INVALID_WEBHOOK_URL",
+                      "errors": [
+                        {
+                          "detail": "The URL host resolves to an address that is not public or that Wavix does not allow.",
+                          "pointer": "#/url"
+                        }
+                      ]
                     }
                   }
                 }
@@ -16714,7 +16837,7 @@
             }
           },
           "400": {
-            "description": "The body is invalid. The JSON is malformed or empty, has no fields, or a field is unknown or `null`. The `detail` field says which.",
+            "description": "The body is invalid: the body is empty or isn't valid JSON, the JSON object has no fields, a field is unknown, `null`, or has the wrong type, or `enabled` isn't `true` or `false`. The `errors` array lists each invalid field. If `url` is invalid too, its item is in the same list, and the status is `400`, not `422`. If the body is empty, isn't valid JSON, or has data after the JSON object, `errors` is absent.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -16727,10 +16850,16 @@
                       "type": "https://docs.wavix.com/errors/invalid-request",
                       "title": "Invalid Request",
                       "status": 400,
-                      "detail": "The request body has an unknown field: \"group\".",
+                      "detail": "The request body is invalid.",
                       "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
                       "error_class": "permanent",
-                      "error_code": "INVALID_REQUEST"
+                      "error_code": "INVALID_REQUEST",
+                      "errors": [
+                        {
+                          "detail": "is an unknown field",
+                          "pointer": "#/group"
+                        }
+                      ]
                     }
                   }
                 }
@@ -16792,7 +16921,7 @@
             }
           },
           "422": {
-            "description": "`url` isn't an `https` URL without credentials, is longer than 2,048 bytes, or has a host with no address, or resolves to an address that isn't public or that Wavix doesn't allow. The `detail` field says which.",
+            "description": "`url` isn't an `https` URL without credentials, is longer than 2,048 bytes, or has a host with no address, or resolves to an address that isn't public or that Wavix doesn't allow. No other field is invalid. The `errors` array has one item: its `pointer` is `#/url`, and its `detail` gives the reason.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -16805,10 +16934,16 @@
                       "type": "https://docs.wavix.com/errors/invalid-webhook-url",
                       "title": "Invalid Webhook URL",
                       "status": 422,
-                      "detail": "The URL host resolves to an address that is not public or that Wavix does not allow.",
+                      "detail": "The webhook URL is invalid.",
                       "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
                       "error_class": "permanent",
-                      "error_code": "INVALID_WEBHOOK_URL"
+                      "error_code": "INVALID_WEBHOOK_URL",
+                      "errors": [
+                        {
+                          "detail": "The URL host resolves to an address that is not public or that Wavix does not allow.",
+                          "pointer": "#/url"
+                        }
+                      ]
                     }
                   }
                 }
@@ -17248,7 +17383,7 @@
             }
           },
           "400": {
-            "description": "A query parameter is invalid. A parameter is empty or repeated, `type` or `group` has an unsupported value, `limit` isn't an integer from 1 to 100, or `after` isn't an event ID or isn't an event of your account that's still kept. For an `after` that's no longer kept, start again without `after` and discard events you already handled by `id`. The `detail` field says which.",
+            "description": "A query parameter is invalid. A parameter is empty or repeated, `type` or `group` has an unsupported value, `limit` isn't an integer from 1 to 100, or `after` isn't an event ID or isn't an event of your account that's still kept. For an `after` that's no longer kept, start again without `after` and discard events you already handled by `id`. The `errors` array lists each invalid parameter. If the query string can't be parsed, `errors` is absent.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -17256,15 +17391,25 @@
                 },
                 "examples": {
                   "invalid-request": {
-                    "summary": "The cursor isn't a kept event of your account",
+                    "summary": "The limit and the cursor are invalid",
                     "value": {
                       "type": "https://docs.wavix.com/errors/invalid-request",
                       "title": "Invalid Request",
                       "status": 400,
-                      "detail": "after: event not found",
+                      "detail": "The query parameters are invalid.",
                       "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
                       "error_class": "permanent",
-                      "error_code": "INVALID_REQUEST"
+                      "error_code": "INVALID_REQUEST",
+                      "errors": [
+                        {
+                          "detail": "must be an integer from 1 to 100",
+                          "parameter": "limit"
+                        },
+                        {
+                          "detail": "event not found",
+                          "parameter": "after"
+                        }
+                      ]
                     }
                   }
                 }
@@ -18850,7 +18995,7 @@
           "message": {
             "type": "string",
             "description": "Human-readable description naming the missing or invalid request parameter.",
-            "example": "Missing or invalid parameter <param_name>"
+            "example": "Missing or invalid parameter phone_number"
           }
         }
       },
@@ -28073,6 +28218,32 @@
           }
         }
       },
+      "WhatsAppProblemError": {
+        "title": "WhatsAppProblemError",
+        "description": "One invalid field or query parameter of a request that failed validation. Each item has either `pointer` or `parameter`, never both.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "detail"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "Why the field or parameter is invalid, such as `is required`. If `pointer` is `#`, it names the fields involved. Webhook URL problems are full sentences.",
+            "example": "is required"
+          },
+          "pointer": {
+            "type": "string",
+            "description": "JSON Pointer to the invalid request body field, in URI fragment form. `#` points to the whole request body.",
+            "example": "#/template/buttons/0/type"
+          },
+          "parameter": {
+            "type": "string",
+            "description": "Name of the invalid query parameter.",
+            "example": "limit"
+          }
+        }
+      },
       "WhatsAppProblem": {
         "title": "WhatsAppProblem",
         "description": "An RFC 9457 problem document that describes an error from the WhatsApp API. Returned with the `application/problem+json` content type.",
@@ -28104,7 +28275,7 @@
           },
           "detail": {
             "type": "string",
-            "description": "Human-readable explanation of this occurrence of the problem.",
+            "description": "Human-readable explanation of this occurrence of the problem. For a validation error, a short summary: `errors` has the field-specific text.",
             "example": "WhatsApp is not available for this account."
           },
           "instance": {
@@ -28127,6 +28298,20 @@
             "type": "string",
             "description": "Stable machine-readable error code. It's the problem type slug in upper case, with underscores in place of hyphens.",
             "example": "WHATSAPP_NOT_AVAILABLE"
+          },
+          "errors": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "Every invalid field or query parameter of a request that failed validation. If more than 100 are invalid, it lists 100 of them. Absent on other errors, and if the request body or the query string can't be parsed.",
+            "example": [
+              {
+                "detail": "is required",
+                "pointer": "#/from"
+              }
+            ],
+            "items": {
+              "$ref": "#/components/schemas/WhatsAppProblemError"
+            }
           },
           "service_window_closed_at": {
             "type": [
@@ -32587,7 +32772,7 @@
         }
       },
       "BadRequestErrorResponse": {
-        "description": "Request failed. Missing or invalid parameter <param_name>",
+        "description": "Request failed. A request parameter is missing or invalid, and `message` names it.",
         "headers": {},
         "content": {
           "application/json": {
@@ -32861,7 +33046,7 @@
         }
       },
       "WhatsAppBadRequestResponse": {
-        "description": "The `direction`, `from`, or `to` query parameter is invalid. The `detail` field says which one.",
+        "description": "The `direction`, `from`, or `to` query parameter is invalid. The `errors` array lists each invalid parameter. If the query string can't be parsed, `errors` is absent.",
         "headers": {},
         "content": {
           "application/problem+json": {
@@ -32874,10 +33059,16 @@
                   "type": "https://docs.wavix.com/errors/invalid-request",
                   "title": "Invalid Request",
                   "status": 400,
-                  "detail": "direction must be inbound or outbound",
+                  "detail": "The query parameters are invalid.",
                   "instance": "3a525ca2-6909-4c72-9399-905adf7f3a74",
                   "error_class": "permanent",
-                  "error_code": "INVALID_REQUEST"
+                  "error_code": "INVALID_REQUEST",
+                  "errors": [
+                    {
+                      "detail": "must be inbound or outbound",
+                      "parameter": "direction"
+                    }
+                  ]
                 }
               }
             }
