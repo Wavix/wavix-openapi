@@ -10,7 +10,7 @@ info:
     name: Wavix
     url: https://wavix.com
     email: support@wavix.com
-  version: 3.3.0
+  version: 3.3.1
 servers:
   - url: https://api.wavix.com
     description: https://api.wavix.com
@@ -11036,7 +11036,7 @@ paths:
                     error_class: permanent
                     error_code: PAYLOAD_TOO_LARGE
         '422':
-          description: The message can't be sent, and nothing is sent. Either the service window is closed (the recipient hasn't messaged this sender in the last 24 hours, so `content` can't be sent; send a template instead), or no WhatsApp rate is set for the recipient's country and the message category, so the message can't be charged.
+          description: 'The message can''t be sent, and nothing is sent or charged. `error_code` names the cause. `SERVICE_WINDOW_CLOSED`: the recipient hasn''t messaged this sender in the last 24 hours, so `content` can''t be sent; send a template instead. `DESTINATION_NOT_PRICED`: no WhatsApp rate is set for the recipient''s country and the message category. `RECIPIENT_OPTED_OUT`: the template is a marketing template, and the recipient opted out of marketing messages from this sender. A recipient opts out by replying STOP, QUIT, or UNSUBSCRIBE, by turning marketing messages off in WhatsApp, or by blocking the sender or the template.'
           content:
             application/problem+json:
               schema:
@@ -11063,6 +11063,16 @@ paths:
                     instance: 3a525ca2-6909-4c72-9399-905adf7f3a74
                     error_class: permanent
                     error_code: DESTINATION_NOT_PRICED
+                recipient-opted-out:
+                  summary: The recipient opted out of marketing messages
+                  value:
+                    type: https://docs.wavix.com/errors/recipient-opted-out
+                    title: Recipient Opted Out
+                    status: 422
+                    detail: The recipient opted out of marketing messages from this sender.
+                    instance: 3a525ca2-6909-4c72-9399-905adf7f3a74
+                    error_class: permanent
+                    error_code: RECIPIENT_OPTED_OUT
         '429':
           $ref: '#/components/responses/WhatsAppTooManyRequestsResponse'
         '500':
