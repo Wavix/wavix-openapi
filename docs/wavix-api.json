@@ -13,7 +13,7 @@
       "url": "https://wavix.com",
       "email": "support@wavix.com"
     },
-    "version": "3.3.1"
+    "version": "3.3.2"
   },
   "servers": [
     {
@@ -1571,7 +1571,9 @@
             "explode": true,
             "schema": {
               "type": "integer",
-              "format": "int32"
+              "format": "int32",
+              "default": 25,
+              "example": 25
             }
           }
         ],
@@ -1611,7 +1613,7 @@
                         "total": 1,
                         "total_pages": 1,
                         "current_page": 1,
-                        "per_page": 50
+                        "per_page": 25
                       }
                     }
                   }

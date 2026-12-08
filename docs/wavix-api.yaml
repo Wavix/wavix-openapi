@@ -10,7 +10,7 @@ info:
     name: Wavix
     url: https://wavix.com
     email: support@wavix.com
-  version: 3.3.1
+  version: 3.3.2
 servers:
   - url: https://api.wavix.com
     description: https://api.wavix.com
@@ -1069,6 +1069,8 @@ paths:
           schema:
             type: integer
             format: int32
+            default: 25
+            example: 25
       responses:
         '200':
           description: Returns a paginated list of available phone numbers.
@@ -1101,7 +1103,7 @@ paths:
                       total: 1
                       total_pages: 1
                       current_page: 1
-                      per_page: 50
+                      per_page: 25
         '400':
           $ref: '#/components/responses/BadRequestErrorResponse'
         '401':
