@@ -10,7 +10,7 @@ info:
     name: Wavix
     url: https://wavix.com
     email: support@wavix.com
-  version: 3.3.2
+  version: 3.4.0
 servers:
   - url: https://api.wavix.com
     description: https://api.wavix.com
@@ -10916,7 +10916,7 @@ paths:
                       created_at: '2026-01-15T10:30:00.123Z'
                       service_window_open_until: '2026-01-16T09:15:00.000Z'
         '400':
-          description: 'The body is invalid: the JSON is malformed, a required field is missing, a field is unknown or has the wrong type, `from` or `to` isn''t a valid phone number, `idempotency_key` is longer than 128 characters or begins with `campaign:`, a `header` or `buttons` entry has a missing or unsupported field, a `content` field is over its limit, or both or neither of `template` and `content` are sent. The `errors` array lists each invalid field. If the JSON is malformed or nested deeper than 32 levels, `errors` is absent.'
+          description: 'The body is invalid: the JSON is malformed, a required field is missing, a field is unknown or has the wrong type, `from` or `to` isn''t a valid phone number, `idempotency_key` is longer than 128 characters or begins with `campaign:`, a `header` or `buttons` entry has a missing or unsupported field, a `content` field is over its limit, both or neither of `template` and `content` are sent, `carousel` doesn''t match the stored template (a missing or extra carousel, a wrong card count, a media link of the wrong kind, or a wrong number or blank value), or a carousel text is over its limit (`message-text-too-long`, `carousel-card-text-too-long`). The `errors` array lists each invalid field. If the JSON is malformed or nested deeper than 32 levels, `errors` is absent.'
           content:
             application/problem+json:
               schema:
@@ -10984,7 +10984,7 @@ paths:
                     error_class: permanent
                     error_code: CAPABILITY_MISSING
         '404':
-          description: WhatsApp isn't available for your account or isn't enabled yet, or `from` doesn't match one of your senders.
+          description: WhatsApp isn't available for your account or isn't enabled yet, `from` doesn't match one of your senders, or the request sends `template.carousel` and Wavix has no stored template for `template.name` and `template.language` (a template approved in the last few minutes may not be synced yet).
           content:
             application/problem+json:
               schema:
@@ -11020,6 +11020,32 @@ paths:
                     instance: 3a525ca2-6909-4c72-9399-905adf7f3a74
                     error_class: permanent
                     error_code: SENDER_NOT_FOUND
+                template-not-found:
+                  summary: A carousel request names a template Wavix hasn't stored
+                  value:
+                    type: https://docs.wavix.com/errors/template-not-found
+                    title: Template Not Found
+                    status: 404
+                    detail: Template not found
+                    instance: 3a525ca2-6909-4c72-9399-905adf7f3a74
+                    error_class: permanent
+                    error_code: TEMPLATE_NOT_FOUND
+        '409':
+          description: The request names a stored carousel template that isn't approved for sending.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/WhatsAppProblem'
+              examples:
+                template-not-approved:
+                  value:
+                    type: https://docs.wavix.com/errors/template-not-approved
+                    title: Template Not Approved
+                    status: 409
+                    detail: The template is not approved for sending.
+                    instance: 3a525ca2-6909-4c72-9399-905adf7f3a74
+                    error_class: permanent
+                    error_code: TEMPLATE_NOT_APPROVED
         '413':
           description: The request body is over 64 KiB.
           content:
@@ -21661,6 +21687,7 @@ components:
             - `SERVICE_UNAVAILABLE` — The provider was unavailable and couldn't take the message. Sending it again later can help.
             - `MESSAGE_EXPIRED` — The message expired before it was delivered.
             - `DELIVERY_FAILED` — The message wasn't delivered, and the cause isn't one of the other codes.
+            - `DESTINATION_NOT_PRICED` — Messages to this country aren't priced for your account. Contact Wavix support.
           enum:
             - RECIPIENT_NOT_ON_WHATSAPP
             - RECIPIENT_OPTED_OUT
@@ -21675,6 +21702,7 @@ components:
             - SERVICE_UNAVAILABLE
             - MESSAGE_EXPIRED
             - DELIVERY_FAILED
+            - DESTINATION_NOT_PRICED
           example: RECIPIENT_NOT_ON_WHATSAPP
         subcode:
           type:
@@ -21703,6 +21731,9 @@ components:
             - `MEDIA_UNSUPPORTED` — With `DELIVERY_FAILED`. WhatsApp doesn't support the media file or its format.
             - `MEDIA_INVALID` — With `DELIVERY_FAILED`. The media file couldn't be read or uploaded.
             - `CONTENT_BLOCKED` — With `DELIVERY_FAILED`. WhatsApp blocked the content for a policy violation.
+            - `CONTACT_VALUE_MISSING` — With `INVALID_TEMPLATE_PARAMETERS`. The contact has no value for one of the template's variables.
+            - `CAROUSEL_CARD_TEXT_TOO_LONG` — With `INVALID_TEMPLATE_PARAMETERS`. Carousel card text is too long
+            - `MESSAGE_TEXT_TOO_LONG` — With `INVALID_TEMPLATE_PARAMETERS`. Message text is too long
           example: BLOCKED_BY_OPERATOR
         message:
           type: string
@@ -22003,6 +22034,56 @@ components:
           description: Dynamic values for the template's `buttons` component, one entry per button, matching the template's button order. Each entry accepts only the fields its `type` uses.
           items:
             $ref: '#/components/schemas/WhatsAppSendTemplateButton'
+        carousel:
+          type: object
+          description: Values for the cards of a carousel template, one entry per card of the template, in the template's card order. Send it only for a carousel template, and without `header` or `buttons`.
+          required:
+            - cards
+          additionalProperties: false
+          properties:
+            cards:
+              type: array
+              description: The cards of the carousel.
+              minItems: 1
+              maxItems: 10
+              items:
+                type: object
+                required:
+                  - media_url
+                additionalProperties: false
+                properties:
+                  media_url:
+                    type: string
+                    description: HTTPS link to the card's image or video, matching the format of the template's card header. A video must be an MP4.
+                    example: https://cdn.example.com/cards/shoes.jpg
+                  placeholders:
+                    type: array
+                    description: Values substituted into the card body's `{{n}}` placeholders, in order.
+                    items:
+                      type: string
+                    example:
+                      - 20%
+                      - shoes
+                  buttons:
+                    type: array
+                    description: Values for the card's URL buttons that end in a variable, in the card's button order. Quick-reply, phone and fixed-link buttons take no value.
+                    items:
+                      type: object
+                      required:
+                        - type
+                        - parameter
+                      additionalProperties: false
+                      properties:
+                        type:
+                          type: string
+                          description: Button type. Only `url` takes a value.
+                          enum:
+                            - url
+                          example: url
+                        parameter:
+                          type: string
+                          description: Value appended to the button's link.
+                          example: sku-1
     WhatsAppSendTextContent:
       title: WhatsAppSendTextContent
       description: Content of a message without a template that is text. Consumed in `content` of [Send a WhatsApp message](https://docs.wavix.com/api-reference/whatsapp/send-a-whatsapp-message).
