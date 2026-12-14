@@ -10,7 +10,7 @@ info:
     name: Wavix
     url: https://wavix.com
     email: support@wavix.com
-  version: 3.4.0
+  version: 3.4.1
 servers:
   - url: https://api.wavix.com
     description: https://api.wavix.com
@@ -2269,6 +2269,10 @@ paths:
       summary: Retrieve a transcription
       description: Returns the transcription of the recorded call identified by `call_id`. Alias of the `transcription` endpoint.
       operationId: cdrs_transcriptions
+      x-mint:
+        href: /api-reference/cdrs/retrieve-a-transcription-1
+        metadata:
+          sidebarTitle: Retrieve a transcription
       security:
         - bearerAuth:
             - calls:read
@@ -10823,7 +10827,7 @@ paths:
       description: |-
         Sends a WhatsApp message from one of your registered senders to a recipient, and returns the message with its ID.
 
-        A message is either a template, named in `template`, or free-form, given in `content`. Send exactly one of the two. A template can be sent at any time. A free-form message can be sent only while the 24-hour service window of the recipient is open, that is, within 24 hours of the last message the recipient sent to the sender. A message sent with `content` is charged at the service rate. A template message is charged at its category's rate, inside the window too.
+        A message is either a template, named in `template`, or free-form, given in `content`. Send exactly one of the two. A template can be sent at any time. A free-form message can be sent only while the 24-hour service window of the recipient is open, that is, within 24 hours of the last message the recipient sent to the sender. A message sent with `content` is charged at the service rate. A template message is charged at its category's rate, inside the window too. A carousel is charged as one template message, whatever its number of cards.
 
         **Behavior:** Returns `201` with the new message. Poll `whatsapp_messages_get` for the delivery outcome. A repeat send with the same `idempotency_key` returns `200` with the original message and sends nothing. Returns `422` when `content` is sent and the service window is closed. The response then carries `service_window_closed_at`.
 
@@ -10873,6 +10877,56 @@ paths:
                   content:
                     type: text
                     text: Your order ships tomorrow morning.
+              image-carousel:
+                summary: Two-card image carousel
+                value:
+                  from: '+14155550100'
+                  to: '+447537151866'
+                  idempotency_key: weekly-picks-2026-w50-4821
+                  template:
+                    name: weekly_picks
+                    language: en
+                    placeholders:
+                      - Maria
+                    carousel:
+                      cards:
+                        - media_url: https://cdn.example.com/cards/sneakers.jpg
+                          placeholders:
+                            - 20%
+                          buttons:
+                            - type: url
+                              parameter: sku-1042
+                        - media_url: https://cdn.example.com/cards/backpack.png
+                          placeholders:
+                            - 15%
+                          buttons:
+                            - type: url
+                              parameter: sku-2210
+              video-carousel:
+                summary: Two-card video carousel
+                value:
+                  from: '+14155550100'
+                  to: '+447537151866'
+                  idempotency_key: weekly-picks-video-2026-w50-4821
+                  template:
+                    name: weekly_picks_video
+                    language: en
+                    placeholders:
+                      - Maria
+                    carousel:
+                      cards:
+                        - media_url: https://cdn.example.com/cards/sneakers.mp4
+                          placeholders:
+                            - 20%
+                          buttons:
+                            - type: url
+                              parameter: sku-1042
+                        - media_url: https://cdn.example.com/cards/backpack.mp4
+                          placeholders:
+                            - 15%
+                          buttons:
+                            - type: url
+                              parameter: sku-2210
         required: true
       responses:
         '200':
@@ -10962,6 +11016,58 @@ paths:
                     instance: 3a525ca2-6909-4c72-9399-905adf7f3a74
                     error_class: permanent
                     error_code: INVALID_REQUEST
+                carousel-card-count:
+                  summary: A carousel has the wrong number of cards
+                  value:
+                    type: https://docs.wavix.com/errors/invalid-request
+                    title: Invalid Request
+                    status: 400
+                    detail: carousel needs 2 cards, got 1
+                    instance: 3a525ca2-6909-4c72-9399-905adf7f3a74
+                    error_class: permanent
+                    error_code: INVALID_REQUEST
+                    errors:
+                      - detail: needs 2 cards, got 1
+                        pointer: '#/template/carousel/cards'
+                carousel-card-media:
+                  summary: A card's media doesn't match the template
+                  value:
+                    type: https://docs.wavix.com/errors/invalid-request
+                    title: Invalid Request
+                    status: 400
+                    detail: 'card 2: media_url is a video, the template''s cards take an image'
+                    instance: 3a525ca2-6909-4c72-9399-905adf7f3a74
+                    error_class: permanent
+                    error_code: INVALID_REQUEST
+                    errors:
+                      - detail: is a video, the template's cards take an image
+                        pointer: '#/template/carousel/cards/1/media_url'
+                carousel-card-media-missing:
+                  summary: A card has no media link
+                  value:
+                    type: https://docs.wavix.com/errors/invalid-request
+                    title: Invalid Request
+                    status: 400
+                    detail: 'card 2: media_url is required'
+                    instance: 3a525ca2-6909-4c72-9399-905adf7f3a74
+                    error_class: permanent
+                    error_code: INVALID_REQUEST
+                    errors:
+                      - detail: is required
+                        pointer: '#/template/carousel/cards/1/media_url'
+                carousel-card-text-too-long:
+                  summary: A card's text is over 160 characters
+                  value:
+                    type: https://docs.wavix.com/errors/carousel-card-text-too-long
+                    title: Carousel Card Text Too Long
+                    status: 400
+                    detail: Carousel card text is too long (card 2)
+                    instance: 3a525ca2-6909-4c72-9399-905adf7f3a74
+                    error_class: permanent
+                    error_code: CAROUSEL_CARD_TEXT_TOO_LONG
+                    errors:
+                      - detail: must keep the filled text within 160 characters
+                        pointer: '#/template/carousel/cards/1/placeholders'
         '401':
           $ref: '#/components/responses/WhatsAppUnauthorizedResponse'
         '402':
@@ -11064,7 +11170,7 @@ paths:
                     error_class: permanent
                     error_code: PAYLOAD_TOO_LARGE
         '422':
-          description: 'The message can''t be sent, and nothing is sent or charged. `error_code` names the cause. `SERVICE_WINDOW_CLOSED`: the recipient hasn''t messaged this sender in the last 24 hours, so `content` can''t be sent; send a template instead. `DESTINATION_NOT_PRICED`: no WhatsApp rate is set for the recipient''s country and the message category. `RECIPIENT_OPTED_OUT`: the template is a marketing template, and the recipient opted out of marketing messages from this sender. A recipient opts out by replying STOP, QUIT, or UNSUBSCRIBE, by turning marketing messages off in WhatsApp, or by blocking the sender or the template.'
+          description: 'The message can''t be sent, and nothing is sent or charged. `error_code` names the cause. `SERVICE_WINDOW_CLOSED`: the recipient hasn''t messaged this sender in the last 24 hours, so `content` can''t be sent; send a template instead. `DESTINATION_NOT_PRICED`: no WhatsApp rate is set for the recipient''s country and the message category. `RECIPIENT_OPTED_OUT`: the template is a marketing template, and the recipient opted out of marketing messages from this sender. A recipient opts out by replying STOP, QUIT, or UNSUBSCRIBE, by turning marketing messages off in WhatsApp, or by blocking the sender or the template. `TEMPLATE_INVALID`: the template is a carousel whose stored cards Wavix can''t read (for example, no cards, a card without an image or video header, or components Wavix can''t decode); fix the template in WhatsApp Manager and wait for the sync.'
           content:
             application/problem+json:
               schema:
@@ -11101,6 +11207,16 @@ paths:
                     instance: 3a525ca2-6909-4c72-9399-905adf7f3a74
                     error_class: permanent
                     error_code: RECIPIENT_OPTED_OUT
+                template-invalid:
+                  summary: The stored carousel template can't be read
+                  value:
+                    type: https://docs.wavix.com/errors/template-invalid
+                    title: Template Invalid
+                    status: 422
+                    detail: template "weekly_picks" has an unreadable carousel
+                    instance: 3a525ca2-6909-4c72-9399-905adf7f3a74
+                    error_class: invalid_template
+                    error_code: TEMPLATE_INVALID
         '429':
           $ref: '#/components/responses/WhatsAppTooManyRequestsResponse'
         '500':
@@ -12636,6 +12752,26 @@ webhooks:
                       message_uuid: 3a525ca2-6909-4c72-9399-905adf7f3a74
                     referral: null
                     service_window_open_until: '2026-10-22T08:30:00Z'
+              received-carousel-card-reply:
+                summary: A customer tapped a quick reply on a carousel card
+                value:
+                  id: evt_4c6e8a0b2d4f4a1c9e3b5d7f9a1c3e5b
+                  type: whatsapp.message.received
+                  timestamp: '2026-12-11T09:15:00.123456Z'
+                  data:
+                    message_uuid: 6b2f8d14-3c7a-4e91-a5d0-8f1c2e4b7a36
+                    from: '+447537151866'
+                    to: '+14155550100'
+                    profile_name: Jane Smith
+                    content:
+                      type: button_reply
+                      button_reply:
+                        id: card-2-button-1
+                        title: Interested
+                    context:
+                      message_uuid: e1c7a9f3-5d28-4b6e-9a04-2f8d6c3b1e75
+                    referral: null
+                    service_window_open_until: '2026-12-12T09:15:00Z'
               received-text-from-ad:
                 summary: A customer wrote after tapping a click-to-WhatsApp ad
                 value:
@@ -21635,7 +21771,7 @@ components:
             - `location` — A location the person who sent the message shared. Its coordinates aren't returned yet.
             - `contacts` — One or more contact cards. Its details aren't returned yet.
             - `reaction` — An emoji reaction to a message. The emoji isn't returned yet.
-            - `button_reply` — The person who sent the message tapped a button. The button isn't returned yet.
+            - `button_reply` — The person who sent the message tapped a button. The button isn't returned yet. The `whatsapp.message.received` event carries it in `content.button_reply`.
             - `list_reply` — The person who sent the message picked an item from a list. The item isn't returned yet.
             - `flow_response` — The person who sent the message submitted a WhatsApp Flow. The answers aren't returned yet.
             - `unsupported` — Any other kind of message.
@@ -22043,7 +22179,7 @@ components:
           properties:
             cards:
               type: array
-              description: The cards of the carousel.
+              description: 'The cards of the carousel. A quick reply tap returns `card-<k>-button-<j>` in `content.button_reply.id`: card, then button among all of the card''s buttons, both from 1.'
               minItems: 1
               maxItems: 10
               items:
@@ -22054,7 +22190,7 @@ components:
                 properties:
                   media_url:
                     type: string
-                    description: HTTPS link to the card's image or video, matching the format of the template's card header. A video must be an MP4.
+                    description: HTTPS link to the card's image (JPG or PNG, up to 5 MB) or video (MP4, up to 16 MB), matching the template's card header. WhatsApp checks the file when the message is sent.
                     example: https://cdn.example.com/cards/shoes.jpg
                   placeholders:
                     type: array
@@ -23382,7 +23518,7 @@ components:
           $ref: '#/components/schemas/WhatsAppInboundReaction'
     WhatsAppInboundButtonReply:
       title: WhatsAppInboundButtonReply
-      description: A tap on a quick reply button. Returned in `content.button_reply` of a `whatsapp.message.received` event.
+      description: 'A tap on a quick reply button, returned in `content.button_reply` of a `whatsapp.message.received` event. For a carousel card the `id` is `card-<k>-button-<j>`: the card, then the button among all the card''s buttons, link buttons included, both from 1, such as `card-2-button-1`.'
       type: object
       additionalProperties: false
       required:
@@ -23391,7 +23527,7 @@ components:
       properties:
         id:
           type: string
-          description: ID of the button you set when you sent the message, such as the `parameter` of a `quick_reply` template button or the `id` of a button in `content.buttons`. Match on it, not on `title`.
+          description: 'ID of the tapped button: the `id` or `parameter` you sent, or `card-<k>-button-<j>` for a carousel card''s quick reply. Match on it, not on `title`.'
           example: confirm-order-1001
         title:
           type: string

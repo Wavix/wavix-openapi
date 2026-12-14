@@ -23,6 +23,11 @@
   },
   "channels": {
     "callStreaming": {
+      "tags": [
+        {
+          "name": "WebSocket"
+        }
+      ],
       "address": "{servicePath}",
       "description": "Bidirectional WebSocket channel for call audio streaming. Wavix opens the connection when a stream starts and closes it when the call ends.\n",
       "messages": {

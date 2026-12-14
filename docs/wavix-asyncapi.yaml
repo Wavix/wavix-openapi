@@ -29,6 +29,8 @@ servers:
 
 channels:
   callStreaming:
+    tags:
+      - name: WebSocket
     address: "{servicePath}"
     description: >
       Bidirectional WebSocket channel for call audio streaming. Wavix opens the
