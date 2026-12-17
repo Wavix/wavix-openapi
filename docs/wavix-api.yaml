@@ -10,7 +10,7 @@ info:
     name: Wavix
     url: https://wavix.com
     email: support@wavix.com
-  version: 3.4.1
+  version: 3.5.0
 servers:
   - url: https://api.wavix.com
     description: https://api.wavix.com
@@ -2425,6 +2425,7 @@ paths:
       x-fern-sdk-group-name:
         - cdrs
       x-fern-sdk-method-name: listAll
+      x-fern-streaming: true
       x-mcp:
         readOnly: true
         destructive: false
@@ -2521,7 +2522,7 @@ paths:
             example: 25
       responses:
         '200':
-          description: Returns an NDJSON stream of CDRs, one record per line.
+          description: Returns the matching CDRs as an NDJSON stream, one CDR object per line. The example shows one line.
           headers:
             Content-Type:
               description: Media type of the response body. Always `application/x-ndjson`.
@@ -2541,11 +2542,19 @@ paths:
           content:
             application/x-ndjson:
               schema:
-                type: string
-                description: NDJSON stream of CDR records, one per line.
-              example: |-
-                {"charge":"0.0059","date":"2023-08-28T15:43:31.000Z","destination":"My trunk","disposition":"answered","duration":26,"forward_fee":"0.0","from":"13524815863","per_minute":"0.0059","to":"12565378257","uuid":"99df5ffd-962a-410f-bcce-d08f1f7f328c"}
-                {"charge":"0.00325","date":"2023-11-29T14:48:50.000Z","destination":"United States","disposition":"answered","duration":21,"from":"17182444444","per_minute":"0.0065","to":"18007009909","uuid":"aa566501-c591-4a8b-b3b9-cc1295398b72","forward_fee":"0.003"}
+                $ref: '#/components/schemas/CDR'
+              example:
+                call_id: 99df5ffd-962a-410f-bcce-d08f1f7f328c
+                charge: '0.0059'
+                date: '2023-08-28T15:43:31.000Z'
+                destination: My trunk
+                disposition: answered
+                duration: 26
+                forward_fee: '0.0'
+                from: '13524815863'
+                per_minute: '0.0059'
+                to: '12565378257'
+                uuid: 99df5ffd-962a-410f-bcce-d08f1f7f328c
         '401':
           $ref: '#/components/responses/UnauthorizedErrorResponse'
         '403':
@@ -4915,6 +4924,7 @@ paths:
         - smsAndMms
         - messages
       x-fern-sdk-method-name: listAll
+      x-fern-streaming: true
       x-mcp:
         readOnly: true
         destructive: false
@@ -4991,7 +5001,7 @@ paths:
             example: sms
       responses:
         '200':
-          description: Returns an NDJSON stream of messages, one per line.
+          description: Returns the matching messages as an NDJSON stream, one message object per line. The example shows one line.
           headers:
             Content-Type:
               description: Media type of the response body. Always `application/x-ndjson`.
@@ -5011,11 +5021,26 @@ paths:
           content:
             application/x-ndjson:
               schema:
-                type: string
-                description: Newline-delimited JSON stream of messages.
-                example: |
-                  {"message_id":"3a525ca2-6909-4c72-9399-905adf7f3a74","message_type":"sms","from":"15072429497","to":"16419252149","direction":"outbound","status":"delivered"}
-                  {"message_id":"4b636ca3-7900-5d83-a400-016bf8f8f4b85","message_type":"sms","from":"15072429497","to":"16419252150","direction":"outbound","status":"delivered"}
+                $ref: '#/components/schemas/Message'
+              example:
+                message_id: 871b4eeb-f798-4105-be23-32df9e991456
+                message_type: sms
+                from: Wavix
+                to: '447537151866'
+                direction: outbound
+                mcc: '301'
+                mnc: '204'
+                message_body:
+                  text: Hi there, this a message from Wavix
+                  media: null
+                tag: Fall sale
+                status: delivered
+                segments: 1
+                charge: '0.01'
+                submitted_at: '2022-04-14T13:51:16.096Z'
+                sent_at: '2022-04-14T13:51:16.096Z'
+                delivered_at: '2022-04-14T13:51:16.096Z'
+                error_message: ''
         '401':
           $ref: '#/components/responses/UnauthorizedErrorResponse'
         '403':
@@ -10970,7 +10995,7 @@ paths:
                       created_at: '2026-01-15T10:30:00.123Z'
                       service_window_open_until: '2026-01-16T09:15:00.000Z'
         '400':
-          description: 'The body is invalid: the JSON is malformed, a required field is missing, a field is unknown or has the wrong type, `from` or `to` isn''t a valid phone number, `idempotency_key` is longer than 128 characters or begins with `campaign:`, a `header` or `buttons` entry has a missing or unsupported field, a `content` field is over its limit, both or neither of `template` and `content` are sent, `carousel` doesn''t match the stored template (a missing or extra carousel, a wrong card count, a media link of the wrong kind, or a wrong number or blank value), or a carousel text is over its limit (`message-text-too-long`, `carousel-card-text-too-long`). The `errors` array lists each invalid field. If the JSON is malformed or nested deeper than 32 levels, `errors` is absent.'
+          description: 'The body is invalid: the JSON is malformed, a required field is missing, a field is unknown or has the wrong type, `from` or `to` isn''t a valid phone number, `idempotency_key` is longer than 128 characters or begins with `campaign:`, a `header` or `buttons` entry has a missing or unsupported field, a `content` field is over its limit, both or neither of `template` and `content` are sent, `carousel` doesn''t match the stored template (a missing or extra carousel, a wrong card count, a media link of the wrong kind, or a wrong number or blank value), the template body is longer than 1024 characters after its values are filled in (`message-text-too-long`), or a carousel card text is longer than 160 characters after its values are filled in (`carousel-card-text-too-long`). The `errors` array lists each invalid field. If the JSON is malformed or nested deeper than 32 levels, `errors` is absent.'
           content:
             application/problem+json:
               schema:
@@ -22110,7 +22135,7 @@ components:
           example: url
         parameter:
           type: string
-          description: Dynamic value of a `quick_reply`, `url`, or `copy_code` button. Required for those types.
+          description: Dynamic value of a `quick_reply`, `url`, or `copy_code` button. Required for those types. A `quick_reply` value must not begin with `wvx-ct:`, a prefix reserved for campaign buttons; such a request is rejected.
           example: '1001'
         flow_token:
           type: string
@@ -23527,7 +23552,7 @@ components:
       properties:
         id:
           type: string
-          description: 'ID of the tapped button: the `id` or `parameter` you sent, or `card-<k>-button-<j>` for a carousel card''s quick reply. Match on it, not on `title`.'
+          description: 'ID of the tapped button: the `id` or `parameter` you sent, or `card-<k>-button-<j>` for a carousel card''s quick reply. Match on it, not on `title`. For a quick reply button whose payload Wavix set on a campaign message, `id` is the button label, because the value that identifies the campaign recipient is reserved for Wavix and is not passed on.'
           example: confirm-order-1001
         title:
           type: string
