@@ -13,7 +13,7 @@
       "url": "https://wavix.com",
       "email": "support@wavix.com"
     },
-    "version": "3.5.0"
+    "version": "3.6.0"
   },
   "servers": [
     {
@@ -1678,8 +1678,10 @@
                   "ids": {
                     "type": "array",
                     "description": "Phone numbers to add to the cart.",
+                    "minItems": 1,
                     "items": {
-                      "type": "string"
+                      "type": "string",
+                      "pattern": "^[0-9]{6,15}$"
                     },
                     "example": [
                       "541139862174",
@@ -1750,7 +1752,24 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/BadRequestErrorResponse"
+            "description": "Returns when `ids` is missing or empty, or a phone number in it isn't 6 to 15 digits. The cart isn't changed.",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "invalid_ids": {
+                    "summary": "Invalid phone number IDs",
+                    "value": {
+                      "success": false,
+                      "message": "Missing or invalid parameter ids"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
@@ -1912,6 +1931,7 @@
                 "properties": {
                   "ids": {
                     "type": "array",
+                    "minItems": 1,
                     "items": {
                       "type": "string"
                     },
@@ -1946,7 +1966,24 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/BadRequestErrorResponse"
+            "description": "Returns when `ids` is missing or empty. The cart isn't changed.",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "invalid_ids": {
+                    "summary": "Missing phone number IDs",
+                    "value": {
+                      "success": false,
+                      "message": "Missing or invalid parameter ids"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
@@ -2003,6 +2040,7 @@
                   "ids": {
                     "type": "array",
                     "description": "Phone numbers from the cart to purchase.",
+                    "minItems": 1,
                     "items": {
                       "type": "string"
                     },
@@ -2038,7 +2076,24 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/BadRequestErrorResponse"
+            "description": "Returns when `ids` is empty. No phone numbers are purchased.",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "empty_ids": {
+                    "summary": "Empty phone number list",
+                    "value": {
+                      "success": false,
+                      "message": "Missing or invalid parameter ids"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
@@ -3767,6 +3822,7 @@
             "explode": true,
             "schema": {
               "type": "string",
+              "format": "uuid",
               "example": "aa566501-c591-4a8b-b3b9-cc1295398b72"
             }
           },
@@ -3861,7 +3917,24 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/BadRequestErrorResponse"
+            "description": "Returns when a query parameter is invalid, for example when `call_uuid` isn't a UUID.",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "invalid_call_uuid": {
+                    "summary": "Invalid call ID",
+                    "value": {
+                      "success": false,
+                      "message": "Missing or invalid parameter call_uuid"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
@@ -3909,6 +3982,7 @@
             "explode": false,
             "schema": {
               "type": "string",
+              "format": "uuid",
               "example": "aa566501-c591-4a8b-b3b9-cc1295398b72"
             }
           }
@@ -6662,7 +6736,7 @@
           "SMS and MMS"
         ],
         "summary": "Send a message",
-        "description": "Sends an SMS or MMS message. MMS is supported for U.S. numbers only. Track delivery using the returned `message_id` and the message status callback. The recipient must be opted in to receive messages from the account; sending to an opted-out number fails. Each message is charged to the account balance; `charge` in the response shows the amount.",
+        "description": "Sends an SMS or MMS message. MMS is supported for U.S. numbers only. Track delivery using the returned `message_id` and the message status callback. The recipient must be opted in to receive messages from the account; sending to an opted-out number fails. Each message is charged to the account balance; `charge` in the response is `0.0` until the message is sent, so read the amount from the message later.",
         "operationId": "sms_and_mms_messages_send",
         "security": [
           {
@@ -19715,6 +19789,7 @@
           "ip_restrict",
           "didinfo_enabled",
           "call_restrict",
+          "cost_limit",
           "channels_restrict",
           "rewrite_enabled",
           "transcription_enabled",
@@ -19802,7 +19877,6 @@
           "cost_limit": {
             "type": "boolean",
             "description": "Indicates if the max cost limit for an outbound call limit is activated for the SIP trunk.",
-            "default": false,
             "example": true
           },
           "max_call_cost": {
@@ -23572,7 +23646,7 @@
           },
           "carrier_fees": {
             "type": "string",
-            "description": "Carrier fees for the message in USD.",
+            "description": "Carrier fees for the message in USD. For outbound messages, `0.0` until the message is sent. For SMS to some US carriers, the fees can increase when the delivery receipt arrives.",
             "format": "float",
             "example": "0.0"
           },
@@ -23619,7 +23693,7 @@
           },
           "charge": {
             "type": "string",
-            "description": "Total charge for the message in USD.",
+            "description": "Total charge for the message in USD. For outbound messages, `0.0` until the message is sent. For SMS to some US carriers, a surcharge can be added when the delivery receipt arrives.",
             "example": "0.01"
           },
           "submitted_at": {
@@ -23745,12 +23819,12 @@
               "string",
               "null"
             ],
-            "description": "Mobile carrier fees in USD.",
+            "description": "Mobile carrier fees in USD. For outbound messages, `0.0` until the message is sent. For SMS to some US carriers, the fees can increase when the delivery receipt arrives.",
             "example": "0.0"
           },
           "charge": {
             "type": "string",
-            "description": "Total charge for the message in USD.",
+            "description": "Total charge for the message in USD. For outbound messages, `0.0` until the message is sent. For SMS to some US carriers, a surcharge can be added when the delivery receipt arrives.",
             "example": "0.0"
           },
           "direction": {
@@ -23953,7 +24027,7 @@
           },
           "charge": {
             "type": "string",
-            "description": "Total charge for the message in USD.",
+            "description": "Total charge for the message in USD. For outbound messages, `0.0` until the message is sent. For SMS to some US carriers, a surcharge can be added when the delivery receipt arrives.",
             "example": "0.01"
           },
           "submitted_at": {
@@ -23989,7 +24063,7 @@
               "string",
               "null"
             ],
-            "description": "Mobile carrier fees in USD.",
+            "description": "Mobile carrier fees in USD. For outbound messages, `0.0` until the message is sent. For SMS to some US carriers, the fees can increase when the delivery receipt arrives.",
             "example": "0.0"
           }
         }
