@@ -10,7 +10,7 @@ info:
     name: Wavix
     url: https://wavix.com
     email: support@wavix.com
-  version: 3.6.0
+  version: 3.7.0
 servers:
   - url: https://api.wavix.com
     description: https://api.wavix.com
@@ -12847,6 +12847,24 @@ webhooks:
                       message_uuid: e1c7a9f3-5d28-4b6e-9a04-2f8d6c3b1e75
                     referral: null
                     service_window_open_until: '2026-12-12T09:15:00Z'
+              received-text-from-username-sender:
+                summary: A customer who hides their phone number wrote to you
+                value:
+                  id: evt_8a1d3c5e7f9b4d2a6c8e0f1a3b5c7d05
+                  type: whatsapp.message.received
+                  timestamp: '2026-12-17T16:06:48.123456Z'
+                  data:
+                    message_uuid: 4e7b2a91-6c3d-4f58-8a0e-1d9c5b3f7a62
+                    from: +US.1964003791234813
+                    to: '+14155550100'
+                    profile_name: Meta BSUID Pinger
+                    username: meta.bsuid.pinger
+                    content:
+                      type: text
+                      text: hello
+                    context: null
+                    referral: null
+                    service_window_open_until: '2026-12-18T16:06:48Z'
               received-text-from-ad:
                 summary: A customer wrote after tapping a click-to-WhatsApp ad
                 value:
@@ -22029,6 +22047,10 @@ components:
           type: string
           description: For `outbound` messages, the recipient's phone number. For `inbound`, the phone number of your sender that received it.
           example: '+447537151866'
+        username:
+          type: string
+          description: For `inbound` messages, the WhatsApp username of the sender, when the sender has one. Absent otherwise. It can change, so identify the sender by `from`.
+          example: meta.bsuid.pinger
         country:
           type:
             - string
@@ -23832,6 +23854,10 @@ components:
             - 'null'
           description: Name on the contact's WhatsApp profile, or null when the provider doesn't report it.
           example: Jane Smith
+        username:
+          type: string
+          description: WhatsApp username of the person who sent the message. Present only when the sender has a username. It can change or be removed, so identify the sender by `from`.
+          example: meta.bsuid.pinger
         content:
           $ref: '#/components/schemas/WhatsAppInboundContent'
         context:
