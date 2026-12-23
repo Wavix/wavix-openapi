@@ -10,7 +10,7 @@ info:
     name: Wavix
     url: https://wavix.com
     email: support@wavix.com
-  version: 3.7.0
+  version: 3.7.1
 servers:
   - url: https://api.wavix.com
     description: https://api.wavix.com
@@ -3948,7 +3948,7 @@ paths:
       x-fern-sdk-method-name: collect
       x-mcp:
         readOnly: false
-        destructive: false
+        destructive: true
         openWorld: true
         expose: true
         toolset: calls
