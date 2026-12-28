@@ -13,7 +13,7 @@
       "url": "https://wavix.com",
       "email": "support@wavix.com"
     },
-    "version": "3.7.1"
+    "version": "3.8.0"
   },
   "servers": [
     {
@@ -585,7 +585,8 @@
             "style": "form",
             "schema": {
               "type": "integer",
-              "format": "int32"
+              "format": "int32",
+              "minimum": 1
             }
           },
           {
@@ -595,7 +596,8 @@
             "style": "form",
             "schema": {
               "type": "integer",
-              "format": "int32"
+              "format": "int32",
+              "minimum": 1
             }
           }
         ],
@@ -647,6 +649,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
@@ -989,6 +994,16 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "422": {
+            "description": "Request failed, and the SIP trunk is unchanged. An `allowed_ips` item is incomplete or names an IP address ID that isn't found, `ip_restrict` is `true` with no allowed IP address left, or a field value fails validation. `message` describes the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
           }
         },
         "deprecated": false
@@ -1136,6 +1151,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
@@ -2228,6 +2246,7 @@
             "schema": {
               "type": "integer",
               "format": "int32",
+              "minimum": 1,
               "example": 2
             }
           },
@@ -2240,6 +2259,7 @@
             "schema": {
               "type": "integer",
               "format": "int32",
+              "minimum": 1,
               "example": 50
             }
           }
@@ -2347,7 +2367,7 @@
           "My numbers"
         ],
         "summary": "Release phone numbers",
-        "description": "Releases the listed phone numbers back to stock. Selection accepts either `ids` (record IDs) or `dids` (phone numbers), but not both.",
+        "description": "Releases the listed phone numbers back to stock. Selection accepts either `ids[]` (record IDs) or `dids` (phone numbers), but not both.",
         "operationId": "my_numbers_delete",
         "security": [
           {
@@ -2369,19 +2389,22 @@
         },
         "parameters": [
           {
-            "name": "ids",
+            "name": "ids[]",
+            "x-fern-parameter-name": "ids",
             "in": "query",
-            "description": "Record IDs of the phone numbers to release. Mutually exclusive with `dids`.",
+            "description": "Record IDs of the phone numbers to release, one `ids[]` per ID. Mutually exclusive with `dids`.",
             "required": false,
             "schema": {
               "type": "array",
               "items": {
-                "type": "integer"
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
               },
               "example": [
-                47832123321,
-                47832123324,
-                478321233215
+                4783212,
+                4783213,
+                4783215
               ]
             },
             "style": "form",
@@ -2390,7 +2413,7 @@
           {
             "name": "dids",
             "in": "query",
-            "description": "Comma-separated phone numbers to release. Mutually exclusive with `ids`.",
+            "description": "Comma-separated phone numbers to release. Mutually exclusive with `ids[]`.",
             "required": false,
             "schema": {
               "type": "string",
@@ -2416,6 +2439,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
@@ -2500,6 +2526,16 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "422": {
+            "description": "Request failed. `ids` is empty or has more than 100 items, no phone number of the account matches an ID, or a field value fails validation. `message` describes the cause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
           }
         },
         "deprecated": false
@@ -2755,6 +2791,7 @@
                 "properties": {
                   "did_ids": {
                     "type": "string",
+                    "pattern": "^[0-9]+(,[0-9]+)*$",
                     "description": "Comma-separated record IDs of the phone numbers the document applies to.",
                     "example": "2321"
                   },
@@ -2770,7 +2807,7 @@
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
@@ -2952,19 +2989,21 @@
             "schema": {
               "type": "integer",
               "format": "int32",
+              "minimum": 1,
               "example": 1
             }
           },
           {
             "name": "per_page",
             "in": "query",
-            "description": "Number of records to return per page. Default `25`.",
+            "description": "Number of records to return per page. Default `100`.",
             "style": "form",
             "explode": true,
             "schema": {
               "type": "integer",
               "format": "int32",
-              "default": 25,
+              "minimum": 1,
+              "default": 100,
               "example": 25
             }
           }
@@ -3013,7 +3052,7 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/BadRequestErrorResponse"
+            "$ref": "#/components/responses/CDRSearchBadRequestResponse"
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
@@ -3023,6 +3062,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "503": {
+            "$ref": "#/components/responses/CDRSearchUnavailableResponse"
           }
         },
         "deprecated": false
@@ -3110,6 +3152,9 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/CDRSearchBadRequestResponse"
+          },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
           },
@@ -3118,6 +3163,9 @@
           },
           "422": {
             "$ref": "#/components/responses/ValidationErrorResponse"
+          },
+          "503": {
+            "$ref": "#/components/responses/CDRSearchUnavailableResponse"
           }
         },
         "deprecated": false
@@ -3656,7 +3704,7 @@
           {
             "name": "page",
             "in": "query",
-            "description": "Page number to retrieve. Default `1`.",
+            "description": "Not used. The stream returns every matching call.",
             "style": "form",
             "explode": true,
             "schema": {
@@ -3668,14 +3716,13 @@
           {
             "name": "per_page",
             "in": "query",
-            "description": "Number of records to return per page. Default `25`.",
+            "description": "Not used. The stream returns every matching call.",
             "style": "form",
             "explode": true,
             "schema": {
               "type": "integer",
               "format": "int32",
-              "default": 25,
-              "example": 25
+              "example": 100
             }
           }
         ],
@@ -3725,6 +3772,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
@@ -3827,9 +3877,10 @@
             }
           },
           {
-            "name": "sip_trunks",
+            "name": "sip_trunks[]",
+            "x-fern-parameter-name": "sip_trunks",
             "in": "query",
-            "description": "Filters recordings of outbound calls placed through the listed SIP trunk logins.",
+            "description": "Filters recordings of outbound calls placed through the listed SIP trunk logins, one `sip_trunks[]` per login.",
             "required": false,
             "style": "form",
             "explode": true,
@@ -3853,6 +3904,7 @@
             "schema": {
               "type": "integer",
               "format": "int32",
+              "minimum": 1,
               "example": 1
             }
           },
@@ -3865,6 +3917,7 @@
             "schema": {
               "type": "integer",
               "format": "int32",
+              "minimum": 1,
               "default": 25,
               "example": 25
             }
@@ -4232,7 +4285,10 @@
                   },
                   "callback_url": {
                     "type": "string",
-                    "description": "URL that receives the POST callback when transcription completes.",
+                    "format": "uri",
+                    "pattern": "^https?://",
+                    "minLength": 1,
+                    "description": "URL that receives the POST callback when transcription completes. Must be an `http` or `https` URL.",
                     "example": "https://you-site.com/webhook"
                   },
                   "insights": {
@@ -4244,10 +4300,10 @@
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Returns the transcription `request_id` for the uploaded file.",
             "headers": {},
             "content": {
@@ -6711,6 +6767,9 @@
               }
             }
           },
+          "204": {
+            "description": "Returns no content. An opt-out for this phone number and Sender ID already exists, so nothing changes."
+          },
           "400": {
             "$ref": "#/components/responses/BadRequestErrorResponse"
           },
@@ -6922,6 +6981,10 @@
             "explode": true,
             "schema": {
               "type": "string",
+              "enum": [
+                "inbound",
+                "outbound"
+              ],
               "example": "outbound"
             }
           },
@@ -7228,6 +7291,10 @@
             "explode": true,
             "schema": {
               "type": "string",
+              "enum": [
+                "inbound",
+                "outbound"
+              ],
               "example": "outbound"
             }
           },
@@ -7344,6 +7411,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
@@ -11184,6 +11254,26 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFoundErrorResponse"
+          },
+          "422": {
+            "description": "Request failed. Your account has no subscription to the `subscription_category` events.",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordNotFoundErrorResponse"
+                },
+                "examples": {
+                  "no_subscription": {
+                    "summary": "No subscription",
+                    "value": {
+                      "success": false,
+                      "message": "No subscription to the number events"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "deprecated": false
@@ -12096,7 +12186,35 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/BadRequestErrorResponse"
+            "description": "Request failed. A required `voice_campaign` field is missing or has the wrong type, and `message` is a string that names it; or `callback_url` isn't an `http` or `https` URL, and `message` is an array of every validation error in the request.",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceCampaignErrorResponse"
+                },
+                "examples": {
+                  "missing_parameter": {
+                    "summary": "Missing parameter",
+                    "value": {
+                      "success": false,
+                      "error": true,
+                      "message": "Missing or invalid parameter voice_campaign"
+                    }
+                  },
+                  "invalid_callback_url": {
+                    "summary": "Invalid callback URL",
+                    "value": {
+                      "success": false,
+                      "error": true,
+                      "message": [
+                        "Missing of invalid parameter callback_url"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
@@ -12108,17 +12226,30 @@
             "$ref": "#/components/responses/NotFoundErrorResponse"
           },
           "422": {
-            "description": "Returns when the account has insufficient funds to launch the campaign.",
+            "description": "The campaign wasn't launched. `message` is an array of errors when `contact` isn't a valid phone number in E.164 format, `caller_id` isn't an active number on the account, the call flow isn't found or isn't approved, or the launch failed. `message` is the string `Insufficient funds` when the account balance is too low.",
             "headers": {},
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RecordNotFoundErrorResponse"
+                  "$ref": "#/components/schemas/VoiceCampaignErrorResponse"
                 },
                 "examples": {
-                  "default": {
+                  "validation_failed": {
+                    "summary": "Validation failed",
                     "value": {
                       "success": false,
+                      "error": true,
+                      "message": [
+                        "Phone number must be a valid number in E.164 format",
+                        "Caller ID must be an active DID number on your account"
+                      ]
+                    }
+                  },
+                  "insufficient_funds": {
+                    "summary": "Insufficient funds",
+                    "value": {
+                      "success": false,
+                      "error": true,
                       "message": "Insufficient funds"
                     }
                   }
@@ -12807,7 +12938,7 @@
             }
           },
           "400": {
-            "description": "Returns a validation error when a required field is missing or invalid.",
+            "description": "Request failed. A required field is missing or invalid, the verification is completed, expired, invalid, canceled, or failed, the channel isn't set up on the service, the resend limit is reached, or the last code was sent too recently.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12831,7 +12962,23 @@
             "$ref": "#/components/responses/ForbiddenErrorResponse"
           },
           "404": {
-            "$ref": "#/components/responses/NotFoundErrorResponse"
+            "description": "Returns when no verification matches `session_id`, or the 2FA service of the verification is deleted.",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorResponse"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "success": false,
+                      "message": "2FA verification session with ID=2953d4308f2e11ecb75fcdafd6d2d687 cannot be found"
+                    }
+                  }
+                }
+              }
+            }
           },
           "422": {
             "$ref": "#/components/responses/ValidationErrorResponse"
@@ -12912,7 +13059,7 @@
             }
           },
           "400": {
-            "description": "Returns a validation error when a required field is missing or invalid.",
+            "description": "Request failed. A required field is missing or invalid, or the verification is completed, expired, invalid, or canceled.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12936,10 +13083,42 @@
             "$ref": "#/components/responses/ForbiddenErrorResponse"
           },
           "404": {
-            "$ref": "#/components/responses/NotFoundErrorResponse"
+            "description": "Returns when no verification matches `session_id`.",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorResponse"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "success": false,
+                      "message": "2FA verification session with ID=2953d4308f2e11ecb75fcdafd6d2d687 cannot be found"
+                    }
+                  }
+                }
+              }
+            }
           },
           "429": {
-            "$ref": "#/components/responses/TooManyRequestsErrorResponse"
+            "description": "Request failed. The verification used all its attempts, or its status is already `failed`. The verification status becomes `failed`. Create a new verification to send another code.",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsErrorResponse"
+                },
+                "examples": {
+                  "default": {
+                    "value": {
+                      "success": false,
+                      "message": "Verification is failed, max number of attempts reached"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "deprecated": false
@@ -13271,6 +13450,7 @@
             "schema": {
               "type": "integer",
               "format": "int32",
+              "minimum": 1,
               "example": 1
             }
           },
@@ -13283,6 +13463,7 @@
             "schema": {
               "type": "integer",
               "format": "int32",
+              "minimum": 1,
               "example": 25
             }
           }
@@ -13387,6 +13568,7 @@
             "schema": {
               "type": "integer",
               "format": "int32",
+              "minimum": 1,
               "example": 1
             }
           },
@@ -13399,6 +13581,7 @@
             "schema": {
               "type": "integer",
               "format": "int32",
+              "minimum": 1,
               "example": 25
             }
           }
@@ -13825,7 +14008,8 @@
             "explode": true,
             "schema": {
               "type": "integer",
-              "format": "int32"
+              "format": "int32",
+              "minimum": 1
             }
           },
           {
@@ -13836,7 +14020,8 @@
             "explode": true,
             "schema": {
               "type": "integer",
-              "format": "int32"
+              "format": "int32",
+              "minimum": 1
             }
           }
         ],
@@ -13879,6 +14064,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestErrorResponse"
           },
           "401": {
             "$ref": "#/components/responses/UnauthorizedErrorResponse"
@@ -19602,8 +19790,11 @@
             "example": "12345678900"
           },
           "label": {
-            "type": "string",
-            "description": "User-defined name of the SIP trunk",
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "User-defined name of the SIP trunk. `null` when the trunk has no name.",
             "example": "My trunk"
           },
           "auth_method": {
@@ -19860,10 +20051,7 @@
             "example": false
           },
           "allowed_ips": {
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": "array",
             "description": "A list of public static IP addresses allowed to register with the SIP trunk",
             "items": {
               "type": "object",
@@ -19904,6 +20092,7 @@
           "max_call_cost": {
             "type": "number",
             "format": "decimal",
+            "multipleOf": 0.01,
             "description": "Maximum cost for an outbound call, in USD",
             "example": 0.18
           },
@@ -20018,8 +20207,11 @@
             "example": "12345678900"
           },
           "label": {
-            "type": "string",
-            "description": "User-defined name of the SIP trunk",
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "User-defined name of the SIP trunk. `null` when the trunk has no name.",
             "example": "My trunk"
           },
           "ip_restrict": {
@@ -20205,10 +20397,7 @@
             "example": false
           },
           "allowed_ips": {
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": "array",
             "description": "Public static IP addresses to add to the list allowed to register with the SIP trunk. Addresses already on the list are kept.",
             "items": {
               "type": "object",
@@ -20249,6 +20438,7 @@
           "max_call_cost": {
             "type": "number",
             "format": "decimal",
+            "multipleOf": 0.01,
             "description": "Maximum cost for an outbound call, in USD",
             "example": 0.18
           },
@@ -20931,16 +21121,22 @@
             "description": "Total inbound call duration in seconds for current month."
           },
           "added": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time",
-            "description": "Date and time the phone number was purchased in ISO 8601 format.",
+            "description": "Date and time the phone number was purchased in ISO 8601 format. `null` when the purchase date isn't recorded.",
             "example": "2023-04-10T06:42:59.000Z"
           },
           "paid_until": {
-            "type": "string",
-            "format": "date",
-            "description": "Date until which the number is paid.",
-            "example": "2023-12-07"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Date and time until which the number is paid, in ISO 8601 format. `null` when no paid period is recorded.",
+            "example": "2023-12-07T00:00:00.000Z"
           },
           "sms_enabled": {
             "type": "boolean",
@@ -21072,7 +21268,9 @@
           "ids": {
             "type": "array",
             "items": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
             },
             "description": "Numbers (by ID) to apply the patch to. The same patch is\napplied to every listed number.",
             "example": [
@@ -21348,6 +21546,35 @@
           }
         }
       },
+      "CDRSearchErrorResponse": {
+        "title": "CDRSearchErrorResponse",
+        "type": "object",
+        "required": [
+          "success"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Indicates whether the request was successful. Always `false` for this error.",
+            "example": false
+          },
+          "error": {
+            "type": "boolean",
+            "description": "Error flag. Always `true` for this error.",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable description naming the missing or invalid request parameter. Absent when `type` is set.",
+            "example": "Missing or invalid parameter from"
+          },
+          "type": {
+            "type": "string",
+            "description": "Present only when the `type` parameter, in the query or the request body, is not `placed` or `received`.",
+            "example": "Invalid type"
+          }
+        }
+      },
       "TranscriptionFilter": {
         "title": "TranscriptionFilter",
         "type": "object",
@@ -21550,6 +21777,7 @@
             "type": "integer",
             "format": "int32",
             "description": "Page number to retrieve.",
+            "minimum": 1,
             "default": 1,
             "example": 1
           },
@@ -21557,7 +21785,8 @@
             "type": "integer",
             "format": "int32",
             "description": "Number of records per page.",
-            "default": 25,
+            "minimum": 1,
+            "default": 100,
             "example": 25
           }
         }
@@ -21741,10 +21970,13 @@
         "additionalProperties": false,
         "properties": {
           "language": {
-            "$ref": "#/components/schemas/TranscriptionLanguage"
+            "$ref": "#/components/schemas/TranscriptionLanguage",
+            "description": "When `language` is `null` or omitted, the call's own language is used when it has one; otherwise the platform auto-detects the language."
           },
           "webhook_url": {
             "type": "string",
+            "format": "uri",
+            "pattern": "^https?://",
             "description": "Webhook URL to receive status updates.",
             "example": "https://site.webhook"
           }
@@ -22393,7 +22625,10 @@
         "properties": {
           "callback_url": {
             "type": "string",
-            "description": "Callback URL for transcription status updates.",
+            "format": "uri",
+            "pattern": "^https?://",
+            "minLength": 1,
+            "description": "Callback URL for transcription status updates. Must be an `http` or `https` URL.",
             "example": "https://you-site.com/webhook"
           },
           "insights": {
@@ -23311,14 +23546,16 @@
           "sender_id",
           "type",
           "countries",
-          "usecase"
+          "usecase",
+          "samples"
         ],
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "sender_id": {
             "type": "string",
-            "description": "Sender ID name. Can be either an alphanumeric string or a  phone number.",
+            "description": "Sender ID name. For an alphanumeric Sender ID, 3 to 11 letters, digits, spaces, and `+ _ & -`, with at least one letter and no leading space. For a numeric one, a purchased SMS-enabled number, digits only.",
+            "pattern": "^(?:[0-9]+|[A-Za-z][A-Za-z0-9+_& -]{2,10}|[0-9+_&-][A-Za-z][A-Za-z0-9+_& -]{1,9}|[0-9+_&-][0-9+_& -][A-Za-z][A-Za-z0-9+_& -]{0,8}|[0-9+_&-][0-9+_& -]{2}[A-Za-z][A-Za-z0-9+_& -]{0,7}|[0-9+_&-][0-9+_& -]{3}[A-Za-z][A-Za-z0-9+_& -]{0,6}|[0-9+_&-][0-9+_& -]{4}[A-Za-z][A-Za-z0-9+_& -]{0,5}|[0-9+_&-][0-9+_& -]{5}[A-Za-z][A-Za-z0-9+_& -]{0,4}|[0-9+_&-][0-9+_& -]{6}[A-Za-z][A-Za-z0-9+_& -]{0,3}|[0-9+_&-][0-9+_& -]{7}[A-Za-z][A-Za-z0-9+_& -]{0,2}|[0-9+_&-][0-9+_& -]{8}[A-Za-z][A-Za-z0-9+_& -]{0,1}|[0-9+_&-][0-9+_& -]{9}[A-Za-z])$",
             "example": "Wavix"
           },
           "type": {
@@ -23326,8 +23563,10 @@
           },
           "countries": {
             "type": "array",
+            "minItems": 1,
             "items": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[A-Za-z]{2}$"
             },
             "description": "Two-letter ISO country codes where the Sender ID is allowlisted."
           },
@@ -23355,10 +23594,13 @@
           },
           "samples": {
             "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
             "items": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
             },
-            "description": "Message samples.",
+            "description": "Examples of the messages you plan to send from the Sender ID, 1 to 3.",
             "example": [
               "Sample message 1",
               "Sample message 2"
@@ -23551,12 +23793,14 @@
         "properties": {
           "number": {
             "type": "string",
-            "description": "Phone number to opt out.",
+            "description": "Phone number to opt out, in E.164 format. The leading `+` is optional.",
+            "pattern": "^\\+?[1-9][0-9]{6,14}$",
             "example": "16419252149"
           },
           "sender_id": {
             "type": "string",
             "description": "Sender ID. If omitted, the phone number is opted out of all messages.",
+            "minLength": 1,
             "example": "15072429497"
           }
         },
@@ -27079,6 +27323,47 @@
           }
         }
       },
+      "VoiceCampaignErrorResponse": {
+        "title": "VoiceCampaignErrorResponse",
+        "type": "object",
+        "description": "Error body that the voice campaign launch operation returns when the request is invalid or the campaign can't be launched.",
+        "additionalProperties": false,
+        "required": [
+          "success",
+          "message"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Indicates whether the request was successful. Always `false` for this error.",
+            "example": false
+          },
+          "error": {
+            "type": "boolean",
+            "description": "Indicates that the request failed. Always `true` for this error.",
+            "example": true
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "A single error message."
+              },
+              {
+                "type": "array",
+                "description": "Every validation error found in the request, one message per error.",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "Description of the error. A string for a single error, or an array of strings when the request fails validation.",
+            "example": [
+              "Caller ID must be an active DID number on your account"
+            ]
+          }
+        }
+      },
       "VoiceCampaignsGetResponse": {
         "type": "object",
         "additionalProperties": false,
@@ -27142,16 +27427,20 @@
             "type": "string",
             "format": "uri",
             "pattern": "^https://",
+            "maxLength": 255,
             "description": "Fallback URL for expired or invalid links. Must be `https://` — same open-redirect/phishing considerations as `link` apply.",
             "example": "https://examples.com/fallback"
           },
           "phone": {
             "type": "string",
-            "description": "Phone number the short link is associated with, in E.164 format (without the leading `+`). Used to attribute click metrics returned by short link metrics list.",
+            "pattern": "^\\+?[1-9][0-9]{6,14}$",
+            "maxLength": 255,
+            "description": "Phone number the short link is associated with, in E.164 format. The leading `+` is optional. Used to attribute click metrics returned by short link metrics list.",
             "example": "15155982927"
           },
           "utm_campaign": {
             "type": "string",
+            "maxLength": 255,
             "description": "UTM campaign name for tracking insights.",
             "example": "summer_promo"
           }
@@ -27496,6 +27785,7 @@
         "properties": {
           "code": {
             "type": "string",
+            "minLength": 1,
             "description": "The code entered by an end user",
             "example": "123456"
           }
@@ -28263,15 +28553,31 @@
             ],
             "properties": {
               "sms_endpoint": {
-                "type": "string",
-                "format": "uri",
-                "description": "Inbound messages webhook URL.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "string",
+                    "const": ""
+                  }
+                ],
+                "description": "Inbound messages webhook URL. An empty string means the URL isn't set.",
                 "example": "https://examples.com/sms"
               },
               "dlr_endpoint": {
-                "type": "string",
-                "format": "uri",
-                "description": "Delivery report webhook URL.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "string",
+                    "const": ""
+                  }
+                ],
+                "description": "Delivery report webhook URL. An empty string means the URL isn't set.",
                 "example": "https://examples.com/dlr"
               }
             }
@@ -28412,15 +28718,31 @@
             ],
             "properties": {
               "sms_endpoint": {
-                "type": "string",
-                "format": "uri",
-                "description": "Inbound messages webhook URL.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "string",
+                    "const": ""
+                  }
+                ],
+                "description": "Inbound messages webhook URL. An empty string means the URL isn't set.",
                 "example": "https://examples.com/sms"
               },
               "dlr_endpoint": {
-                "type": "string",
-                "format": "uri",
-                "description": "Delivery report webhook URL.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  {
+                    "type": "string",
+                    "const": ""
+                  }
+                ],
+                "description": "Delivery report webhook URL. An empty string means the URL isn't set.",
                 "example": "https://examples.com/dlr"
               }
             }
@@ -29419,12 +29741,14 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "Template name, made of lowercase letters, digits, and underscores, up to 512 characters.",
+            "description": "Template name, made of letters, digits, and underscores, up to 512 characters. The API stores the name in lowercase.",
+            "pattern": "^[A-Za-z0-9_]{1,512}$",
             "example": "order_shipped"
           },
           "language": {
             "type": "string",
             "description": "Template language code, such as `en` or `en_US`.",
+            "pattern": "^[a-z]{2,3}([_-][A-Za-z]{2,4})?$",
             "example": "en_US"
           },
           "category": {
@@ -29741,127 +30065,441 @@
           }
         }
       },
-      "WhatsAppSendTemplateHeader": {
-        "title": "WhatsAppSendTemplateHeader",
-        "description": "Header content, required only when the template's `header` component needs one. Each `type` requires specific fields and rejects the others, as listed in the `type` description. Consumed in `template.header` by `whatsapp_messages_send`.",
-        "required": [
-          "type"
-        ],
+      "WhatsAppSendTemplateHeaderText": {
+        "title": "WhatsAppSendTemplateHeaderText",
+        "description": "Text header content with a `{{1}}` placeholder. Consumed in `template.header` by `whatsapp_messages_send`.",
         "type": "object",
         "additionalProperties": false,
+        "required": [
+          "type",
+          "placeholder"
+        ],
         "properties": {
           "type": {
             "type": "string",
-            "description": "Header content type. Possible values:\n\n- `text` — Text header with a `{{1}}` placeholder. Requires `placeholder`.\n- `text_named_parameters` — Text header with a named placeholder. Requires `parameter_name` and `text`.\n- `image` — Image header. Requires `media_url`.\n- `video` — Video header. Requires `media_url`.\n- `document` — Document header. Requires `media_url` and `filename`.\n- `location` — Location header. Requires `latitude` and `longitude`.",
-            "enum": [
-              "text",
-              "text_named_parameters",
-              "image",
-              "video",
-              "document",
-              "location"
-            ],
+            "const": "text",
+            "description": "Header content type, always `text`.",
             "example": "text"
           },
           "placeholder": {
             "type": "string",
-            "description": "Value for a `text` header's `{{1}}` placeholder.",
+            "description": "Value for the header's `{{1}}` placeholder.",
+            "minLength": 1,
             "example": "#1001"
-          },
-          "media_url": {
+          }
+        }
+      },
+      "WhatsAppSendTemplateHeaderTextNamedParameters": {
+        "title": "WhatsAppSendTemplateHeaderTextNamedParameters",
+        "description": "Text header content with a named placeholder. Consumed in `template.header` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "parameter_name",
+          "text"
+        ],
+        "properties": {
+          "type": {
             "type": "string",
-            "description": "Media URL for an `image`, `video`, or `document` header.",
-            "example": "https://example.com/media/order-1001.pdf"
-          },
-          "filename": {
-            "type": "string",
-            "description": "Filename for a `document` header.",
-            "example": "order-1001.pdf"
-          },
-          "latitude": {
-            "type": "number",
-            "description": "Latitude for a `location` header.",
-            "example": 52.3676
-          },
-          "longitude": {
-            "type": "number",
-            "description": "Longitude for a `location` header.",
-            "example": 4.9041
+            "const": "text_named_parameters",
+            "description": "Header content type, always `text_named_parameters`.",
+            "example": "text_named_parameters"
           },
           "parameter_name": {
             "type": "string",
-            "description": "Placeholder name for a `text_named_parameters` header.",
+            "description": "Name of the header's named placeholder.",
+            "minLength": 1,
             "example": "order_number"
           },
           "text": {
             "type": "string",
-            "description": "Value for a `text_named_parameters` header.",
+            "description": "Value for the header's named placeholder.",
+            "minLength": 1,
             "example": "#1001"
+          }
+        }
+      },
+      "WhatsAppSendTemplateHeaderImage": {
+        "title": "WhatsAppSendTemplateHeaderImage",
+        "description": "Image header content. Consumed in `template.header` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "media_url"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "image",
+            "description": "Header content type, always `image`.",
+            "example": "image"
+          },
+          "media_url": {
+            "type": "string",
+            "description": "URL of the header's image.",
+            "minLength": 1,
+            "example": "https://example.com/media/order-1001.jpg"
+          }
+        }
+      },
+      "WhatsAppSendTemplateHeaderVideo": {
+        "title": "WhatsAppSendTemplateHeaderVideo",
+        "description": "Video header content. Consumed in `template.header` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "media_url"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "video",
+            "description": "Header content type, always `video`.",
+            "example": "video"
+          },
+          "media_url": {
+            "type": "string",
+            "description": "URL of the header's video.",
+            "minLength": 1,
+            "example": "https://example.com/media/order-1001.mp4"
+          }
+        }
+      },
+      "WhatsAppSendTemplateHeaderDocument": {
+        "title": "WhatsAppSendTemplateHeaderDocument",
+        "description": "Document header content. Consumed in `template.header` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "media_url",
+          "filename"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "document",
+            "description": "Header content type, always `document`.",
+            "example": "document"
+          },
+          "media_url": {
+            "type": "string",
+            "description": "URL of the header's document.",
+            "minLength": 1,
+            "example": "https://example.com/media/order-1001.pdf"
+          },
+          "filename": {
+            "type": "string",
+            "description": "File name the recipient sees for the document.",
+            "minLength": 1,
+            "example": "order-1001.pdf"
+          }
+        }
+      },
+      "WhatsAppSendTemplateHeaderLocation": {
+        "title": "WhatsAppSendTemplateHeaderLocation",
+        "description": "Location header content. Consumed in `template.header` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "latitude",
+          "longitude"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "location",
+            "description": "Header content type, always `location`.",
+            "example": "location"
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude of the location, in degrees.",
+            "example": 52.3676
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude of the location, in degrees.",
+            "example": 4.9041
+          }
+        }
+      },
+      "WhatsAppSendTemplateHeader": {
+        "title": "WhatsAppSendTemplateHeader",
+        "description": "Header content, required only when the template's `header` component needs one. Consumed in `template.header` by `whatsapp_messages_send`. The `type` field decides which other fields are required; each type rejects the fields of the others. Possible values:\n\n- `text` — Text header with a `{{1}}` placeholder. Requires `placeholder`.\n- `text_named_parameters` — Text header with a named placeholder. Requires `parameter_name` and `text`.\n- `image` — Image header. Requires `media_url`.\n- `video` — Video header. Requires `media_url`.\n- `document` — Document header. Requires `media_url` and `filename`.\n- `location` — Location header. Requires `latitude` and `longitude`.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateHeaderText"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateHeaderTextNamedParameters"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateHeaderImage"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateHeaderVideo"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateHeaderDocument"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateHeaderLocation"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "text": "#/components/schemas/WhatsAppSendTemplateHeaderText",
+            "text_named_parameters": "#/components/schemas/WhatsAppSendTemplateHeaderTextNamedParameters",
+            "image": "#/components/schemas/WhatsAppSendTemplateHeaderImage",
+            "video": "#/components/schemas/WhatsAppSendTemplateHeaderVideo",
+            "document": "#/components/schemas/WhatsAppSendTemplateHeaderDocument",
+            "location": "#/components/schemas/WhatsAppSendTemplateHeaderLocation"
+          }
+        }
+      },
+      "WhatsAppSendTemplateButtonQuickReply": {
+        "title": "WhatsAppSendTemplateButtonQuickReply",
+        "description": "Dynamic value of a quick reply button. Consumed in `template.buttons` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "parameter"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "quick_reply",
+            "description": "Button type, always `quick_reply`.",
+            "example": "quick_reply"
+          },
+          "parameter": {
+            "type": "string",
+            "description": "Dynamic value of the button. Must not begin with `wvx-ct:`, a prefix reserved for campaign buttons; such a request is rejected.",
+            "minLength": 1,
+            "example": "1001"
+          }
+        }
+      },
+      "WhatsAppSendTemplateButtonURL": {
+        "title": "WhatsAppSendTemplateButtonURL",
+        "description": "Dynamic value of a URL button. Consumed in `template.buttons` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "parameter"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "url",
+            "description": "Button type, always `url`.",
+            "example": "url"
+          },
+          "parameter": {
+            "type": "string",
+            "description": "Value appended to the button's link.",
+            "minLength": 1,
+            "example": "1001"
+          }
+        }
+      },
+      "WhatsAppSendTemplateButtonCopyCode": {
+        "title": "WhatsAppSendTemplateButtonCopyCode",
+        "description": "Dynamic value of a copy code button. Consumed in `template.buttons` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "parameter"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "copy_code",
+            "description": "Button type, always `copy_code`.",
+            "example": "copy_code"
+          },
+          "parameter": {
+            "type": "string",
+            "description": "Code the button copies to the clipboard.",
+            "minLength": 1,
+            "example": "SAVE20"
+          }
+        }
+      },
+      "WhatsAppSendTemplateButtonFlow": {
+        "title": "WhatsAppSendTemplateButtonFlow",
+        "description": "Values of a button that opens a WhatsApp Flow. Consumed in `template.buttons` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "flow",
+            "description": "Button type, always `flow`.",
+            "example": "flow"
+          },
+          "flow_token": {
+            "type": "string",
+            "description": "Flow token passed to the Flow."
+          },
+          "data": {
+            "type": "object",
+            "description": "Initial data passed to the Flow.",
+            "additionalProperties": true
+          }
+        }
+      },
+      "WhatsAppSendTemplateButtonCatalog": {
+        "title": "WhatsAppSendTemplateButtonCatalog",
+        "description": "Values of a button that opens the business catalog. Consumed in `template.buttons` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "catalog",
+            "description": "Button type, always `catalog`.",
+            "example": "catalog"
+          },
+          "thumbnail_product_retailer_id": {
+            "type": "string",
+            "description": "Retailer ID of the product shown as the button's thumbnail."
+          }
+        }
+      },
+      "WhatsAppSendTemplateButtonMultiProduct": {
+        "title": "WhatsAppSendTemplateButtonMultiProduct",
+        "description": "Values of a button that shows several products. Consumed in `template.buttons` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "sections"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "multi_product",
+            "description": "Button type, always `multi_product`.",
+            "example": "multi_product"
+          },
+          "thumbnail_product_retailer_id": {
+            "type": "string",
+            "description": "Retailer ID of the product shown as the button's thumbnail."
+          },
+          "sections": {
+            "type": "array",
+            "description": "Product sections shown by the button.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "WhatsAppSendTemplateButtonOrderDetails": {
+        "title": "WhatsAppSendTemplateButtonOrderDetails",
+        "description": "Values of a button that shows order details. Consumed in `template.buttons` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "action"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "order_details",
+            "description": "Button type, always `order_details`.",
+            "example": "order_details"
+          },
+          "action": {
+            "type": "object",
+            "description": "Order details shown by the button.",
+            "additionalProperties": true
+          }
+        }
+      },
+      "WhatsAppSendTemplateButtonVoiceCall": {
+        "title": "WhatsAppSendTemplateButtonVoiceCall",
+        "description": "Values of a button that starts a voice call. Consumed in `template.buttons` by `whatsapp_messages_send`.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "voice_call",
+            "description": "Button type, always `voice_call`.",
+            "example": "voice_call"
+          },
+          "call_validity_period": {
+            "type": "integer",
+            "description": "How long the button stays valid."
+          },
+          "call_context_payload": {
+            "type": "string",
+            "description": "Context payload returned with a call started from the button."
           }
         }
       },
       "WhatsAppSendTemplateButton": {
         "title": "WhatsAppSendTemplateButton",
-        "description": "Dynamic values for one button of the template. Each `type` requires specific fields and rejects the others, as listed in the `type` description. Consumed in `template.buttons` by `whatsapp_messages_send`.",
-        "required": [
-          "type"
+        "description": "Dynamic values for one button of the template. Consumed in `template.buttons` by `whatsapp_messages_send`. The `type` field decides which other fields are required or accepted; each type rejects the fields of the others. Possible values:\n\n- `quick_reply` — Sends a predefined reply. Requires `parameter`.\n- `url` — Opens a URL. Requires `parameter`.\n- `copy_code` — Copies a code to the clipboard. Requires `parameter`.\n- `flow` — Opens a WhatsApp Flow. Accepts `flow_token` and `data`.\n- `catalog` — Opens the business catalog. Accepts `thumbnail_product_retailer_id`.\n- `multi_product` — Shows a message with several products. Requires `sections` and accepts `thumbnail_product_retailer_id`.\n- `order_details` — Shows order details. Requires `action`.\n- `voice_call` — Starts a voice call. Accepts `call_validity_period` and `call_context_payload`.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateButtonQuickReply"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateButtonURL"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateButtonCopyCode"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateButtonFlow"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateButtonCatalog"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateButtonMultiProduct"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateButtonOrderDetails"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppSendTemplateButtonVoiceCall"
+          }
         ],
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "type": {
-            "type": "string",
-            "description": "Button type. Possible values:\n\n- `quick_reply` — Sends a predefined reply. Requires `parameter`.\n- `url` — Opens a URL. Requires `parameter`.\n- `copy_code` — Copies a code to the clipboard. Requires `parameter`.\n- `flow` — Opens a WhatsApp Flow. Accepts `flow_token` and `data`.\n- `catalog` — Opens the business catalog. Accepts `thumbnail_product_retailer_id`.\n- `multi_product` — Shows a message with several products. Requires `sections` and accepts `thumbnail_product_retailer_id`.\n- `order_details` — Shows order details. Requires `action`.\n- `voice_call` — Starts a voice call. Accepts `call_validity_period` and `call_context_payload`.",
-            "enum": [
-              "quick_reply",
-              "url",
-              "copy_code",
-              "flow",
-              "catalog",
-              "multi_product",
-              "order_details",
-              "voice_call"
-            ],
-            "example": "url"
-          },
-          "parameter": {
-            "type": "string",
-            "description": "Dynamic value of a `quick_reply`, `url`, or `copy_code` button. Required for those types. A `quick_reply` value must not begin with `wvx-ct:`, a prefix reserved for campaign buttons; such a request is rejected.",
-            "example": "1001"
-          },
-          "flow_token": {
-            "type": "string",
-            "description": "Flow token of a `flow` button."
-          },
-          "data": {
-            "type": "object",
-            "description": "Initial data passed to the Flow of a `flow` button.",
-            "additionalProperties": true
-          },
-          "thumbnail_product_retailer_id": {
-            "type": "string",
-            "description": "Retailer ID of the product shown as the thumbnail of a `catalog` or `multi_product` button."
-          },
-          "sections": {
-            "type": "array",
-            "description": "Product sections of a `multi_product` button. Required for that type.",
-            "items": {
-              "type": "object",
-              "additionalProperties": true
-            }
-          },
-          "action": {
-            "type": "object",
-            "description": "Order details of an `order_details` button. Required for that type.",
-            "additionalProperties": true
-          },
-          "call_validity_period": {
-            "type": "integer",
-            "description": "How long a `voice_call` button stays valid."
-          },
-          "call_context_payload": {
-            "type": "string",
-            "description": "Context payload returned with a call started from a `voice_call` button."
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "quick_reply": "#/components/schemas/WhatsAppSendTemplateButtonQuickReply",
+            "url": "#/components/schemas/WhatsAppSendTemplateButtonURL",
+            "copy_code": "#/components/schemas/WhatsAppSendTemplateButtonCopyCode",
+            "flow": "#/components/schemas/WhatsAppSendTemplateButtonFlow",
+            "catalog": "#/components/schemas/WhatsAppSendTemplateButtonCatalog",
+            "multi_product": "#/components/schemas/WhatsAppSendTemplateButtonMultiProduct",
+            "order_details": "#/components/schemas/WhatsAppSendTemplateButtonOrderDetails",
+            "voice_call": "#/components/schemas/WhatsAppSendTemplateButtonVoiceCall"
           }
         }
       },
@@ -29878,11 +30516,13 @@
           "name": {
             "type": "string",
             "description": "Name of the template to send, as returned by `whatsapp_templates_list`.",
+            "minLength": 1,
             "example": "order_shipped"
           },
           "language": {
             "type": "string",
             "description": "Language code of the template to send, as returned by `whatsapp_templates_list`.",
+            "minLength": 1,
             "example": "en_US"
           },
           "placeholders": {
@@ -29996,6 +30636,7 @@
             "type": "string",
             "description": "Text of the message.",
             "minLength": 1,
+            "pattern": "\\S",
             "maxLength": 4096,
             "example": "Your order ships tomorrow morning."
           }
@@ -30014,6 +30655,7 @@
             "type": "string",
             "format": "uri",
             "maxLength": 2048,
+            "pattern": "^https://[^/]+",
             "description": "Public `https` URL of the file, without embedded credentials (`user:password@`). WhatsApp downloads the file from it, so it must stay reachable until the message is delivered.",
             "example": "https://example.com/invoices/1001.pdf"
           },
@@ -30129,6 +30771,7 @@
             "type": "string",
             "description": "Your ID of the button, returned in `content.button_reply.id` of the `whatsapp.message.received` event when the recipient taps it. Unique within the message.",
             "minLength": 1,
+            "pattern": "\\S",
             "maxLength": 256,
             "example": "deliver-today"
           },
@@ -30136,6 +30779,7 @@
             "type": "string",
             "description": "Label of the button, unique within the message. Emojis are supported, Markdown isn't.",
             "minLength": 1,
+            "pattern": "\\S",
             "maxLength": 20,
             "example": "Today"
           }
@@ -30161,6 +30805,7 @@
             "type": "string",
             "description": "Main text of the message.",
             "minLength": 1,
+            "pattern": "\\S",
             "maxLength": 1024,
             "example": "Your order is ready. When should we deliver it?"
           },
@@ -30216,6 +30861,7 @@
             "type": "string",
             "description": "Your ID of the item, returned in `content.list_reply.id` of the `whatsapp.message.received` event when the recipient picks it. Unique within the message.",
             "minLength": 1,
+            "pattern": "\\S",
             "maxLength": 200,
             "example": "slot-morning"
           },
@@ -30223,6 +30869,7 @@
             "type": "string",
             "description": "Title of the item.",
             "minLength": 1,
+            "pattern": "\\S",
             "maxLength": 24,
             "example": "Morning, 9 to 12"
           },
@@ -30281,6 +30928,7 @@
             "type": "string",
             "description": "Main text of the message.",
             "minLength": 1,
+            "pattern": "\\S",
             "maxLength": 1024,
             "example": "Pick a time for your delivery."
           },
@@ -30294,6 +30942,7 @@
             "type": "string",
             "description": "Label of the button that opens the list.",
             "minLength": 1,
+            "pattern": "\\S",
             "maxLength": 20,
             "example": "Choose a slot"
           },
@@ -33280,6 +33929,35 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/WebhookInUseErrorResponse"
+            }
+          }
+        }
+      },
+      "CDRSearchBadRequestResponse": {
+        "description": "Request failed. A request parameter is missing or invalid, and `message` names it. When `type` isn't `placed` or `received`, the body has `type` instead of `message`.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CDRSearchErrorResponse"
+            }
+          }
+        }
+      },
+      "CDRSearchUnavailableResponse": {
+        "description": "Returns when the CDR search fails to run, for example while it is temporarily unavailable.",
+        "headers": {},
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ValidationErrorResponse"
+            },
+            "examples": {
+              "default": {
+                "value": {
+                  "success": false,
+                  "message": "Failed to load the call history. Please try again later."
+                }
+              }
             }
           }
         }
